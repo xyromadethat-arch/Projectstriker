@@ -1,22 +1,32 @@
-# PROJECT: STRIKER — Supabase backend
+# PROJECT: STRIKER backend
 
-The game HTML remains at the repository root. This backend replaces SQLite account storage with Supabase Auth and Postgres.
+The account API is implemented in `server.js`. The existing game HTML remains at the repository root and has not been modified.
 
-## Supabase setup
+## Included
 
-1. Run `supabase-setup.sql` in the Supabase SQL Editor.
-2. In the backend host environment, set:
-   - `SUPABASE_URL` = your project URL
-   - `SUPABASE_SERVICE_ROLE_KEY` = the secret/service-role key from Supabase API settings
-   - `NODE_ENV` = `production`
-3. Keep the service-role key private. Never put it in the HTML or commit it to GitHub.
+- Username/password registration and login (no email field)
+- One-time recovery code on registration
+- Password recovery using the recovery code
+- HttpOnly session cookie
+- SQLite account and cloud-save storage
+- Server-side character ownership, spins, equip, and redeem-code handling
+- `GET /health` health check
 
-## Deploy
+## Run locally
 
-Use Node.js 20 or newer. In Render, set the root directory to `backend`, build command to `npm install`, and start command to `npm start`.
+From this directory:
 
-The current game calls relative `/api/*` routes, so the frontend and API must share an origin or the frontend must be updated for credentialed cross-origin requests.
+```sh
+npm install
+npm start
+```
 
-## Current scope
+Set `DATA_DIR` to a persistent directory before deployment. Set `NODE_ENV=production` to enable secure cookies. Optional redeem codes are configured as a JSON object in `REDEEM_CODES`, for example `{"WELCOME":5}`.
 
-Username/password registration, login, recovery codes, logout, cloud saves, equip, spin, and configured redeem codes. Live multiplayer simulation is not implemented yet.
+## Important deployment notes
+
+The game currently calls relative `/api/...` URLs, so the game page and account API must share the same origin for the session cookie to work without changing the frontend. Do not deploy this API on a separate hostname unless the frontend is also updated for credentialed cross-origin requests.
+
+This is the account API phase only. The WebSocket multiplayer server and authoritative match simulation are not implemented yet. Do not treat online matches as ready.
+
+Before deploying, run `npm install` and `npm run check`, then configure persistent disk storage for SQLite. Keep the existing game file and its current deployment/database intact.
