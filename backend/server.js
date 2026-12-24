@@ -17,7 +17,7 @@ const fs = require('node:fs');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const db = new Database(require('node:path').join(DATA_DIR, 'striker.sqlite'));
 db.pragma('journal_mode = WAL');
-db.exec(\`
+db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -36,7 +36,7 @@ db.exec(\`
     code TEXT NOT NULL,
     PRIMARY KEY (user_id, code)
   );
-\`);
+`);
 
 const characters = [
   { id: 'isagi', rarity: 'common' },
@@ -123,11 +123,11 @@ function accountPayload(user) {
 function getUser(req) {
   const token = readCookie(req, 'striker_session');
   if (!token) return null;
-  const row = db.prepare(\`
+  const row = db.prepare(`
     SELECT users.* FROM sessions
     JOIN users ON users.id = sessions.user_id
     WHERE sessions.token_hash = ? AND sessions.expires_at > ?
-  \`).get(tokenHash(token), Date.now());
+  `).get(tokenHash(token), Date.now());
   return row || null;
 }
 function requireUser(req, res, next) {
