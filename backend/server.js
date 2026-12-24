@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const { promisify } = require('node:util');
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { createClient } = require('@supabase/supabase-js');
 
 const scrypt = promisify(crypto.scrypt);
@@ -183,6 +183,8 @@ app.post('/api/login', authLimit, async (req, res) => {
   try {
     const username = String(req.body?.username || '').trim();
     const password = String(req.body?.password || '');
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username))
+      return res.status(401).json({ error: 'Incorrect username or password.' });
     const { data: profile, error } = await supabase.from('player_profiles')
       .select('id,username').ilike('username', username).maybeSingle();
     if (error || !profile) return res.status(401).json({ error: 'Incorrect username or password.' });
@@ -190,7 +192,6 @@ app.post('/api/login', authLimit, async (req, res) => {
       email: authEmail(profile.username), password
     });
     if (loginError) return res.status(401).json({ error: 'Incorrect username or password.' });
-    const account = await currentUser({ headers: { cookie: '' } });
     const { data: saveRow, error: saveError } = await supabase.from('player_saves')
       .select('save_data').eq('user_id', profile.id).maybeSingle();
     if (saveError) return res.status(500).json({ error: 'Could not load cloud save.' });
@@ -208,6 +209,8 @@ app.post('/api/recover', authLimit, async (req, res) => {
     const password = String(req.body?.password || '');
     if (password.length < 8 || password.length > 128)
       return res.status(400).json({ error: 'New password must be 8–128 characters.' });
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username))
+      return res.status(401).json({ error: 'Username or recovery code is incorrect.' });
     const { data: profile, error } = await supabase.from('player_profiles')
       .select('id,username,recovery_hash').ilike('username', username).maybeSingle();
     if (error || !profile || !(await verifyHash(recovery, profile.recovery_hash)))
